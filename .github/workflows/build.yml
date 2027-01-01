@@ -44,7 +44,7 @@ jobs:
             -DCMAKE_BUILD_TYPE=Release
           cmake --build native-build -j4
           mkdir -p app/src/main/jniLibs/arm64-v8a
-          cp native-build/libpspdecrypt.so app/src/main/jniLibs/arm64-v8a/
+          cp native-build/libpspdecrypt.so native-build/liballegrex.so app/src/main/jniLibs/arm64-v8a/
           ls -la app/src/main/jniLibs/arm64-v8a/
 
       - name: Set up Gradle
