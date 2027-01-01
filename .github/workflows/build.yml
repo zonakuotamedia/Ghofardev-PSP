@@ -52,7 +52,7 @@ jobs:
           curl -sL -o zig.tar.xz https://ziglang.org/download/0.13.0/zig-linux-aarch64-0.13.0.tar.xz
           tar xf zig.tar.xz
           ZIG=zig-linux-aarch64-0.13.0
-          cp $ZIG/zig app/src/main/jniLibs/arm64-v8a/libzig.so
+          mkdir -p compiler-pkg/zig && cp $ZIG/zig compiler-pkg/zig/zig
           mkdir -p compiler-pkg/zig compiler-pkg/sysroot/usr/lib/aarch64-linux-android
           cp -r $ZIG/lib compiler-pkg/zig/lib
           rm -rf compiler-pkg/zig/lib/libc/mingw compiler-pkg/zig/lib/libc/darwin \
@@ -63,9 +63,8 @@ jobs:
           cp -r $SYS/usr/include compiler-pkg/sysroot/usr/include
           cp -r $SYS/usr/lib/aarch64-linux-android/26 compiler-pkg/sysroot/usr/lib/aarch64-linux-android/26
           cp $SYS/usr/lib/aarch64-linux-android/*.so compiler-pkg/sysroot/usr/lib/aarch64-linux-android/ 2>/dev/null || true
-          mkdir -p app/src/main/assets
-          (cd compiler-pkg && zip -qr ../app/src/main/assets/compiler.zip .)
-          ls -la app/src/main/assets/ app/src/main/jniLibs/arm64-v8a/
+          (cd compiler-pkg && zip -qr ../compiler.zip .)
+          ls -la compiler.zip app/src/main/jniLibs/arm64-v8a/
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -87,5 +86,7 @@ jobs:
         with:
           tag_name: ghofardev-psp-latest
           name: Ghofardev PSP (build terbaru)
-          files: GhofardevPSP.apk
+          files: |
+            GhofardevPSP.apk
+            compiler.zip
           make_latest: false
