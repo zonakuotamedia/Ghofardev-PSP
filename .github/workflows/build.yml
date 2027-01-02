@@ -44,11 +44,44 @@ jobs:
             -DCMAKE_BUILD_TYPE=Release
           cmake --build native-build -j4
           mkdir -p app/src/main/jniLibs/arm64-v8a
-          cp native-build/liballegrex.so app/src/main/jniLibs/arm64-v8a/
+          cp native-build/libpspdecrypt.so native-build/liballegrex.so native-build/libpsphost.so native-build/libpsprecomp2.so app/src/main/jniLibs/arm64-v8a/
           ls -la app/src/main/jniLibs/arm64-v8a/
 
+      - name: Bundle compiler zig arm64 ke APK
+        run: |
+          curl -sL -o zig.tar.xz https://ziglang.org/download/0.13.0/zig-linux-aarch64-0.13.0.tar.xz
+          tar xf zig.tar.xz
+          ZIG=zig-linux-aarch64-0.13.0
+          cp $ZIG/zig app/src/main/jniLibs/arm64-v8a/libzig.so
+          mkdir -p compiler-pkg/zig compiler-pkg/sysroot/usr/lib/aarch64-linux-android
+          cp -r $ZIG/lib compiler-pkg/zig/lib
+          rm -rf compiler-pkg/zig/lib/libc/mingw compiler-pkg/zig/lib/libc/darwin \
+                 compiler-pkg/zig/lib/libc/wasi compiler-pkg/zig/lib/libcxx \
+                 compiler-pkg/zig/lib/tsan
+          NDK=$ANDROID_HOME/ndk/26.3.11579264
+          SYS=$NDK/toolchains/llvm/prebuilt/linux-x86_64/sysroot
+          cp -r $SYS/usr/include compiler-pkg/sysroot/usr/include
+          cp -r $SYS/usr/lib/aarch64-linux-android/26 compiler-pkg/sysroot/usr/lib/aarch64-linux-android/26
+          cp $SYS/usr/lib/aarch64-linux-android/*.so compiler-pkg/sysroot/usr/lib/aarch64-linux-android/ 2>/dev/null || true
+          mkdir -p app/src/main/assets
+          (cd compiler-pkg && zip -qr ../app/src/main/assets/compiler.zip .)
+          ls -la app/src/main/assets/ app/src/main/jniLibs/arm64-v8a/
+
+      - name: Bundle runtime psprecomp ke assets (runtime.zip)
+        run: |
+          mkdir -p runtime-pkg app/src/main/assets
+          cp -r third_party/psprecomp/include runtime-pkg/include
+          cp -r third_party/psprecomp/src runtime-pkg/src
+          cp native/game_host.c runtime-pkg/game_host.c
+          (cd runtime-pkg && zip -qr ../app/src/main/assets/runtime.zip .)
+          ls -la app/src/main/assets/
+
+      # Tidak ada gradle wrapper di repo; pin versi supaya AGP 8.5.2
+      # (build.gradle) tidak ketemu Gradle mayor baru yang tidak cocok.
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
 
       - name: Build debug APK
         run: gradle assembleDebug --stacktrace
@@ -67,6 +100,5 @@ jobs:
         with:
           tag_name: ghofardev-psp-latest
           name: Ghofardev PSP (build terbaru)
-          files: |
-            GhofardevPSP.apk
+          files: GhofardevPSP.apk
           make_latest: false
