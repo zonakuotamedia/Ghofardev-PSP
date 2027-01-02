@@ -19,6 +19,7 @@ jobs:
           if [ -f Ghofardev-PSP-src.zip ]; then
             unzip -o Ghofardev-PSP-src.zip
           fi
+          rm -rf app/build app/src/main/jniLibs
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
